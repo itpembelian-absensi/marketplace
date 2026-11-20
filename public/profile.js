@@ -1,7 +1,10 @@
 const profileForm = document.getElementById("profileForm");
 const profileNameInput = document.getElementById("profileName");
-const profilePasswordInput = document.getElementById("profilePassword");
 const profileMessage = document.getElementById("profileMessage");
+const profileHome = document.getElementById("profileHome");
+const passwordView = document.getElementById("passwordView");
+const passwordForm = document.getElementById("passwordForm");
+const passwordMessage = document.getElementById("passwordMessage");
 
 const profileAvatarContainer = document.getElementById("profileAvatarContainer");
 const profileNameDisplay = document.getElementById("profileNameDisplay");
@@ -103,7 +106,7 @@ profileImageInput.addEventListener("change", async (e) => {
     renderAvatar();
     
     // Auto save the profile with new image
-    await saveProfile(profileNameInput.value, profilePasswordInput.value, currentProfilePic);
+    await saveProfile(profileNameInput.value, currentProfilePic);
     
     showMessage("Foto profil berhasil diperbarui!", true);
   } catch (error) {
@@ -111,15 +114,10 @@ profileImageInput.addEventListener("change", async (e) => {
   }
 });
 
-async function saveProfile(name, password, profile_picture) {
-  const payload = { name, profile_picture };
-  if (password) {
-    payload.password = password;
-  }
-
+async function saveProfile(name, profile_picture) {
   const result = await apiFetch("/auth/profile", {
     method: "PUT",
-    body: JSON.stringify(payload),
+    body: JSON.stringify({ name, profile_picture }),
   });
 
   // Update local auth storage
@@ -138,18 +136,56 @@ profileForm.addEventListener("submit", async (e) => {
   profileMessage.classList.add("hidden");
 
   try {
-    const result = await saveProfile(
-      profileNameInput.value,
-      profilePasswordInput.value,
-      currentProfilePic
-    );
-    
+    const result = await saveProfile(profileNameInput.value, currentProfilePic);
+
     profileNameDisplay.textContent = result.user.name;
-    profilePasswordInput.value = "";
     showMessage("Profil berhasil disimpan!", true);
   } catch (error) {
     showMessage(error.message);
   }
 });
 
+function showPasswordView(open) {
+  if (!profileHome || !passwordView) return;
+  profileHome.hidden = open;
+  passwordView.hidden = !open;
+  passwordView.querySelectorAll("[data-settings]").forEach((el) => {
+    el.classList.toggle("is-active", el.dataset.settings === "sandi" && open);
+  });
+  if (open) {
+    document.getElementById("currentPassword")?.focus();
+  }
+}
+
+document.getElementById("openPasswordBtn")?.addEventListener("click", () => {
+  showPasswordView(true);
+});
+
+passwordView?.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-settings]");
+  if (!button) return;
+  showPasswordView(button.dataset.settings === "sandi");
+});
+
+passwordForm?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!passwordMessage) return;
+  passwordMessage.classList.add("hidden");
+  const currentPassword = document.getElementById("currentPassword")?.value || "";
+  const newPassword = document.getElementById("newPassword")?.value || "";
+  try {
+    const result = await apiFetch("/auth/change-password", {
+      method: "POST",
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
+    passwordForm.reset();
+    passwordMessage.textContent = result.message || "Kata sandi berhasil diubah.";
+    passwordMessage.className = "message success";
+  } catch (error) {
+    passwordMessage.textContent = error.message;
+    passwordMessage.className = "message";
+  }
+});
+
 loadProfile();
+if (window.location.hash === "#sandi") showPasswordView(true);

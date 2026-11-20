@@ -413,7 +413,7 @@ function renderFooterSection(footer) {
   }
 }
 
-function applyLayananLanding(page) {
+function applyLayananLanding(page, settings) {
   if (!page || !document.getElementById("layananTitle")) return;
   const title = document.getElementById("layananTitle");
   title.textContent = page.title || title.textContent;
@@ -431,6 +431,15 @@ function applyLayananLanding(page) {
   if (ctaTitle) ctaTitle.textContent = page.ctaTitle || ctaTitle.textContent;
   if (ctaText) ctaText.textContent = page.ctaText || ctaText.textContent;
   if (ctaButton) ctaButton.textContent = page.ctaButton || ctaButton.textContent;
+  const link = ctaButton?.closest("a");
+  const phone = page.ctaWhatsapp || settings?.whatsappBotNumber || settings?.companyProfile?.phone || "";
+  const href = waHref(phone);
+  if (link && href) {
+    const text = encodeURIComponent("Halo, saya ingin bertanya seputar material.");
+    link.href = `${href}?text=${text}`;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+  }
 }
 
 function bindNewsletterForm() {
@@ -543,7 +552,7 @@ async function loadHomePage() {
     renderShowcase(home.showcaseSection);
     renderFooterSection(home.footerSection);
     applyHeaderContact(settings);
-    applyLayananLanding(settings?.layananPage);
+    applyLayananLanding(settings?.layananPage, settings);
 
     const waWidget = document.getElementById("whatsappChatWidget");
     if (waWidget) waWidget.style.display = "none";

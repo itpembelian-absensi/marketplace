@@ -463,10 +463,16 @@ async function loadProductDetail() {
       <section class="pdp-block">
         <div class="pdp-similar-head">
           <h2>Produk Serupa</h2>
-          <button type="button" id="similarNext" aria-label="Produk serupa berikutnya">›</button>
         </div>
-        <div class="pdp-similar" id="similarTrack">
-          ${similar.length ? similar.map(similarCard).join("") : `<p class="pdp-review-empty">Belum ada produk serupa.</p>`}
+        <div class="pdp-similar-wrap">
+          <div class="pdp-similar" id="similarTrack">
+            ${similar.length ? similar.map(similarCard).join("") : `<p class="pdp-review-empty">Belum ada produk serupa.</p>`}
+          </div>
+          ${
+            similar.length
+              ? `<button type="button" class="pdp-similar-next" id="similarNext" aria-label="Produk serupa berikutnya"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`
+              : ""
+          }
         </div>
       </section>
     `;

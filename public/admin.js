@@ -3423,8 +3423,6 @@ function renderLayananPageEditor(page) {
         <input type="text" data-card="${card.id}" data-part="title" value="${quoteAttr(card.title)}" style="width:100%;box-sizing:border-box;" />
         <label style="font-size:0.85rem;color:#6b7280;display:block;margin-top:8px;">Deskripsi kartu</label>
         <textarea data-card="${card.id}" data-part="text" rows="3" style="width:100%;box-sizing:border-box;">${escapeHtml(card.text)}</textarea>
-        <label style="font-size:0.85rem;color:#6b7280;display:block;margin-top:8px;">Teks singkat di menu Layanan</label>
-        <input type="text" data-card="${card.id}" data-part="menuText" value="${quoteAttr(card.menuText)}" style="width:100%;box-sizing:border-box;" />
       </div>`
     )
     .join("");
@@ -3462,12 +3460,13 @@ function renderLayananPageEditor(page) {
       <textarea id="layananCtaText" rows="3" style="width:100%;box-sizing:border-box;">${escapeHtml(page.ctaText)}</textarea>
       <label style="font-size:0.85rem;color:#6b7280;display:block;margin-top:8px;">Teks tombol</label>
       <input type="text" id="layananCtaButton" value="${quoteAttr(page.ctaButton)}" style="width:100%;box-sizing:border-box;" />
+      <label style="font-size:0.85rem;color:#6b7280;display:block;margin-top:8px;">Nomor WhatsApp tombol</label>
+      <input type="text" id="layananCtaWhatsapp" value="${quoteAttr(page.ctaWhatsapp)}" placeholder="08xxxxxxxxxx" style="width:100%;box-sizing:border-box;" />
+      <p style="margin:6px 0 0;font-size:0.8rem;color:#6b7280;">Tombol di banner membuka chat WhatsApp ke nomor ini. Kosongkan untuk memakai nomor WhatsApp toko yang sudah tersimpan.</p>
     </div>
     <div class="info-card" style="margin-bottom:12px;background:#fafafa;">
       <h4 style="margin:0 0 8px;color:#5a3e32;">Teks pendukung</h4>
-      <label style="font-size:0.85rem;color:#6b7280;">Tautan “lihat semua” di menu</label>
-      <input type="text" id="layananMenuAllLabel" value="${quoteAttr(page.menuAllLabel)}" style="width:100%;box-sizing:border-box;" />
-      <label style="font-size:0.85rem;color:#6b7280;display:block;margin-top:8px;">Teks kembali di formulir</label>
+      <label style="font-size:0.85rem;color:#6b7280;">Teks kembali di formulir</label>
       <input type="text" id="layananBackLabel" value="${quoteAttr(page.backLabel)}" style="width:100%;box-sizing:border-box;" />
       <label style="font-size:0.85rem;color:#6b7280;display:block;margin-top:8px;">Teks area unggah berkas</label>
       <input type="text" id="layananDropTitle" value="${quoteAttr(page.dropTitle)}" style="width:100%;box-sizing:border-box;" />
@@ -3491,7 +3490,6 @@ function collectLayananPageForm() {
       id,
       title: input.value,
       text: read(`[data-card="${id}"][data-part="text"]`),
-      menuText: read(`[data-card="${id}"][data-part="menuText"]`),
     });
   });
   const forms = {};
@@ -3525,7 +3523,7 @@ function collectLayananPageForm() {
     ctaTitle: document.getElementById("layananCtaTitle")?.value || "",
     ctaText: document.getElementById("layananCtaText")?.value || "",
     ctaButton: document.getElementById("layananCtaButton")?.value || "",
-    menuAllLabel: document.getElementById("layananMenuAllLabel")?.value || "",
+    ctaWhatsapp: document.getElementById("layananCtaWhatsapp")?.value || "",
     backLabel: document.getElementById("layananBackLabel")?.value || "",
     dropTitle: document.getElementById("layananDropTitle")?.value || "",
     sasaButton: document.getElementById("layananSasaButton")?.value || "",

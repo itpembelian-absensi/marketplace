@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/style.css?v=21" />
-    <link rel="stylesheet" href="/home.css?v=106" />
+    <link rel="stylesheet" href="/home.css?v=119" />
     <script src="https://accounts.google.com/gsi/client" async></script>
   </head>
   <body class="profile-page">
@@ -90,6 +90,7 @@
     </div>
 
     <main class="profile-main">
+      <div id="profileHome">
       <h1 class="profile-title">Profil Saya</h1>
 
       <section class="profile-panel">
@@ -115,10 +116,7 @@
             <label for="profileName">Nama Lengkap</label>
             <input type="text" id="profileName" required autocomplete="name" />
           </div>
-          <div class="input-group" id="kata-sandi">
-            <label for="profilePassword">Password Baru (Opsional)</label>
-            <input type="password" id="profilePassword" placeholder="Kosongkan jika tidak ingin mengubah" autocomplete="new-password" />
-          </div>
+          <button type="button" class="profile-password-open" id="openPasswordBtn">Ubah Password</button>
           <button type="submit" class="btn-primary">Simpan Perubahan</button>
         </form>
       </section>
@@ -139,6 +137,31 @@
             <a href="/addresses.html" class="btn-primary">Buka Master Alamat</a>
             <a href="/addresses.html?action=new" class="btn-secondary">+ Tambah Alamat</a>
           </div>
+        </section>
+      </div>
+      </div>
+
+      <div id="passwordView" class="settings-layout" hidden>
+        <aside class="settings-nav">
+          <h2>Pengaturan Profil</h2>
+          <button type="button" data-settings="profil">Profil</button>
+          <a href="/addresses.html">Alamat pengiriman</a>
+          <button type="button" class="is-active" data-settings="sandi">Ubah kata sandi</button>
+          <h2>Keanggotaan</h2>
+          <a href="/orders.html">Riwayat pembelian</a>
+          <a href="/points.html">Poin</a>
+        </aside>
+        <section class="settings-password">
+          <h1>Ubah kata sandi</h1>
+          <form id="passwordForm">
+            <p id="passwordMessage" class="message hidden"></p>
+            <label for="currentPassword">Kata sandi saat ini</label>
+            <input type="password" id="currentPassword" required autocomplete="current-password" />
+            <a class="profile-forgot" href="/forgot-password.html">Lupa Kata Sandi</a>
+            <label for="newPassword">Kata sandi baru</label>
+            <input type="password" id="newPassword" minlength="6" required autocomplete="new-password" />
+            <button type="submit">UBAH KATA SANDI</button>
+          </form>
         </section>
       </div>
     </main>
@@ -209,9 +232,9 @@
       </div>
     </div>
 
-    <script src="/common.js?v=28"></script>
+    <script src="/common.js?v=30"></script>
     <script src="/home.js?v=13"></script>
-    <script src="/profile.js?v=4"></script>
+    <script src="/profile.js?v=5"></script>
     <script src="/cs-chat.js?v=6"></script>
   </body>
 </html>

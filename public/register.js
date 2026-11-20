@@ -5,6 +5,10 @@ if (getAuth()?.user) {
   window.location.href = "/";
 }
 
+document.querySelectorAll(".auth-consent a").forEach((link) => {
+  link.addEventListener("click", (event) => event.stopPropagation());
+});
+
 registerForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   message.textContent = "";
@@ -12,11 +16,24 @@ registerForm.addEventListener("submit", async (event) => {
   const name = document.getElementById("name").value.trim();
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
+  const phone = document.getElementById("phone").value.trim();
+  const agreed = document.getElementById("agreeTerms").checked;
+
+  if (!agreed) {
+    message.classList.remove("success");
+    message.textContent = "Setujui Syarat & Ketentuan serta Kebijakan Privasi untuk melanjutkan.";
+    return;
+  }
+  if (phone.replace(/\D/g, "").length < 8) {
+    message.classList.remove("success");
+    message.textContent = "Nomor handphone tidak valid.";
+    return;
+  }
 
   try {
     const result = await apiFetch("/auth/register", {
       method: "POST",
-      body: JSON.stringify({ name, email, password }),
+      body: JSON.stringify({ name, email, password, phone }),
     });
     setAuth(result);
     message.classList.add("success");

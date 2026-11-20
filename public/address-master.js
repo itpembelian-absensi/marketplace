@@ -1,8 +1,5 @@
-const addressTableBody = document.getElementById("addressTableBody");
+const addressList = document.getElementById("addressList");
 const addressFormPanel = document.getElementById("addressFormPanel");
-const addressShowFormBtn = document.getElementById("addressShowFormBtn");
-const addressSearchInput = document.getElementById("addressSearch");
-const addressCountLabel = document.getElementById("addressCountLabel");
 const addressForm = document.getElementById("addressForm");
 const addressFormTitle = document.getElementById("addressFormTitle");
 const addressMessage = document.getElementById("addressMessage");
@@ -15,6 +12,7 @@ const addressLngInput = document.getElementById("addressLng");
 const addressDefaultInput = document.getElementById("addressDefault");
 const addressSubmitBtn = document.getElementById("addressSubmitBtn");
 const addressCancelBtn = document.getElementById("addressCancelBtn");
+const addressDeleteBtn = document.getElementById("addressDeleteBtn");
 const addressGpsBtn = document.getElementById("addressGpsBtn");
 
 let editingAddressId = null;
@@ -32,24 +30,26 @@ function setAddressMessage(text, isSuccess = false) {
   if (!addressMessage) return;
   addressMessage.textContent = text || "";
   addressMessage.className = "message " + (isSuccess ? "success" : "");
-  addressMessage.classList.remove("hidden");
+  if (text) addressMessage.classList.remove("hidden");
+  else addressMessage.classList.add("hidden");
 }
 
 function showAddressForm(show = true) {
   if (addressFormPanel) addressFormPanel.classList.toggle("hidden", !show);
-  if (show) addressFormPanel?.scrollIntoView({ behavior: "smooth", block: "start" });
+  if (show) addressFormPanel?.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
 function resetAddressForm() {
   editingAddressId = null;
   if (addressForm) addressForm.reset();
-  if (addressFormTitle) addressFormTitle.textContent = "Tambah Alamat Baru";
-  if (addressSubmitBtn) addressSubmitBtn.textContent = "Simpan Alamat";
+  if (addressFormTitle) addressFormTitle.textContent = "Tambah Alamat";
+  if (addressSubmitBtn) addressSubmitBtn.textContent = "SIMPAN ALAMAT";
+  if (addressDeleteBtn) addressDeleteBtn.classList.add("hidden");
 }
 
 function fillAddressForm(addr) {
   editingAddressId = addr.id;
-  if (addressFormTitle) addressFormTitle.textContent = `Edit Alamat #${addr.id}`;
+  if (addressFormTitle) addressFormTitle.textContent = "Edit Alamat";
   if (addressLabelInput) addressLabelInput.value = addr.label || "";
   if (addressRecipientInput) addressRecipientInput.value = addr.recipientName || "";
   if (addressPhoneInput) addressPhoneInput.value = addr.phone || "";
@@ -57,54 +57,43 @@ function fillAddressForm(addr) {
   if (addressLatInput) addressLatInput.value = addr.lat != null ? addr.lat : "";
   if (addressLngInput) addressLngInput.value = addr.lng != null ? addr.lng : "";
   if (addressDefaultInput) addressDefaultInput.checked = Boolean(addr.isDefault);
-  if (addressSubmitBtn) addressSubmitBtn.textContent = "Perbarui Alamat";
+  if (addressSubmitBtn) addressSubmitBtn.textContent = "SIMPAN ALAMAT";
+  if (addressDeleteBtn) addressDeleteBtn.classList.remove("hidden");
   showAddressForm(true);
 }
 
-function getFilteredAddresses() {
-  const q = (addressSearchInput?.value || "").trim().toLowerCase();
-  if (!q) return allAddresses;
-  return allAddresses.filter((a) => {
-    const hay = [a.label, a.recipientName, a.phone, a.address].join(" ").toLowerCase();
-    return hay.includes(q);
-  });
+function addressRow(kicker, text, action, id, buttonLabel) {
+  const idAttr = id ? ` data-id="${id}"` : "";
+  return `
+    <div class="ship-address-row">
+      <div>
+        <p class="ship-address-kicker">${kicker}</p>
+        <p class="ship-address-text">${text}</p>
+      </div>
+      <button type="button" class="ship-address-edit" data-action="${action}"${idAttr}>${buttonLabel}</button>
+    </div>`;
 }
 
-function renderAddressTable(addresses) {
-  if (!addressTableBody) return;
-  const rows = addresses;
-  if (addressCountLabel) {
-    addressCountLabel.textContent = `${rows.length} alamat${rows.length !== allAddresses.length ? ` (dari ${allAddresses.length})` : ""}`;
-  }
-  if (!rows.length) {
-    addressTableBody.innerHTML = `
-      <tr><td colspan="7" class="empty-state" style="padding:16px;text-align:center">
-        ${allAddresses.length ? "Tidak ada alamat yang cocok dengan pencarian." : "Belum ada alamat. Klik Tambah Alamat."}
-      </td></tr>`;
+function renderAddressList() {
+  if (!addressList) return;
+  if (!allAddresses.length) {
+    addressList.innerHTML = `
+      <div class="ship-address-row">
+        <div>
+          <p class="ship-address-kicker">Alamat</p>
+          <p class="ship-address-text">Belum ada alamat.</p>
+        </div>
+      </div>`;
     return;
   }
-  addressTableBody.innerHTML = rows
+  addressList.innerHTML = allAddresses
     .map((addr) => {
-      const gps =
-        addr.lat != null && addr.lng != null
-          ? `${Number(addr.lat).toFixed(5)}, ${Number(addr.lng).toFixed(5)}`
-          : "—";
-      const shortAddr =
-        addr.address.length > 60 ? `${escapeHtml(addr.address.slice(0, 60))}…` : escapeHtml(addr.address);
-      return `
-      <tr class="${addr.isDefault ? "address-row-default" : ""}">
-        <td><strong>${escapeHtml(addr.label || "—")}</strong></td>
-        <td>${escapeHtml(addr.recipientName)}</td>
-        <td>${escapeHtml(addr.phone)}</td>
-        <td title="${escapeHtml(addr.address)}">${shortAddr}</td>
-        <td style="font-size:0.8rem">${gps}</td>
-        <td>${addr.isDefault ? '<span class="address-default-badge">Default</span>' : "—"}</td>
-        <td class="address-table-actions">
-          ${!addr.isDefault ? `<button type="button" class="btn-secondary" data-action="set-default" data-id="${addr.id}">Default</button>` : ""}
-          <button type="button" class="btn-secondary" data-action="edit" data-id="${addr.id}">Edit</button>
-          <button type="button" class="btn-danger" data-action="delete" data-id="${addr.id}">Hapus</button>
-        </td>
-      </tr>`;
+      const kicker = `${escapeHtml(addr.label || "Alamat")}${addr.isDefault ? " · Utama" : ""}`;
+      const who = [addr.recipientName, addr.phone].filter(Boolean).join(" · ");
+      const text = `${escapeHtml(addr.address)}${
+        who ? `<span class="ship-address-meta">${escapeHtml(who)}</span>` : ""
+      }`;
+      return addressRow(kicker, text, "edit", addr.id, "EDIT ALAMAT");
     })
     .join("");
 }
@@ -117,11 +106,11 @@ async function loadUserAddresses() {
   try {
     allAddresses = await apiFetch("/addresses");
     if (!Array.isArray(allAddresses)) allAddresses = [];
-    renderAddressTable(getFilteredAddresses());
+    renderAddressList();
     return allAddresses;
   } catch (error) {
-    if (addressTableBody) {
-      addressTableBody.innerHTML = `<tr><td colspan="7" style="padding:16px;color:red;text-align:center">${escapeHtml(error.message)}</td></tr>`;
+    if (addressList) {
+      addressList.innerHTML = `<p class="ship-address-text">${escapeHtml(error.message)}</p>`;
     }
     return [];
   }
@@ -135,24 +124,12 @@ function guardAddressMasterPage() {
   return true;
 }
 
-if (addressShowFormBtn) {
-  addressShowFormBtn.addEventListener("click", () => {
-    resetAddressForm();
-    showAddressForm(true);
-    addressRecipientInput?.focus();
-  });
-}
-
 if (addressCancelBtn) {
   addressCancelBtn.addEventListener("click", () => {
     resetAddressForm();
     showAddressForm(false);
     setAddressMessage("");
   });
-}
-
-if (addressSearchInput) {
-  addressSearchInput.addEventListener("input", () => renderAddressTable(getFilteredAddresses()));
 }
 
 if (addressGpsBtn) {
@@ -213,44 +190,45 @@ if (addressForm) {
   });
 }
 
-if (addressTableBody) {
-  addressTableBody.addEventListener("click", async (e) => {
+async function deleteEditingAddress() {
+  if (!editingAddressId) return;
+  if (!window.confirm("Hapus alamat ini?")) return;
+  try {
+    await apiFetch(`/addresses/${editingAddressId}`, { method: "DELETE" });
+    setAddressMessage("Alamat dihapus.", true);
+    resetAddressForm();
+    showAddressForm(false);
+    await loadUserAddresses();
+  } catch (error) {
+    setAddressMessage(error.message);
+  }
+}
+
+if (addressDeleteBtn) {
+  addressDeleteBtn.addEventListener("click", deleteEditingAddress);
+}
+
+document.getElementById("addressAddBtn")?.addEventListener("click", () => {
+  resetAddressForm();
+  showAddressForm(true);
+  addressRecipientInput?.focus();
+});
+
+if (addressList) {
+  addressList.addEventListener("click", (e) => {
     const btn = e.target.closest("button[data-action]");
     if (!btn) return;
-    const id = Number(btn.dataset.id);
     const action = btn.dataset.action;
-    if (!id) return;
-
+    if (action === "create") {
+      resetAddressForm();
+      showAddressForm(true);
+      addressRecipientInput?.focus();
+      return;
+    }
     if (action === "edit") {
-      const addr = allAddresses.find((a) => a.id === id);
+      const id = Number(btn.dataset.id);
+      const addr = allAddresses.find((item) => item.id === id);
       if (addr) fillAddressForm(addr);
-      return;
-    }
-
-    if (action === "set-default") {
-      try {
-        await apiFetch(`/addresses/${id}/default`, { method: "PUT" });
-        setAddressMessage("Alamat default diperbarui.", true);
-        await loadUserAddresses();
-      } catch (error) {
-        setAddressMessage(error.message);
-      }
-      return;
-    }
-
-    if (action === "delete") {
-      if (!window.confirm("Hapus alamat ini dari master?")) return;
-      try {
-        await apiFetch(`/addresses/${id}`, { method: "DELETE" });
-        setAddressMessage("Alamat dihapus.", true);
-        if (editingAddressId === id) {
-          resetAddressForm();
-          showAddressForm(false);
-        }
-        await loadUserAddresses();
-      } catch (error) {
-        setAddressMessage(error.message);
-      }
     }
   });
 }

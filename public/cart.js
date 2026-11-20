@@ -117,17 +117,52 @@ function updateCheckoutTotalsDisplay() {
   }
 }
 
+function setCartEmptyLayout(isEmpty) {
+  document.body.classList.toggle("cart-is-empty", isEmpty);
+  document.querySelector(".cart-table-wrap")?.classList.toggle("is-empty", isEmpty);
+  document.getElementById("cartCheckoutFooter")?.classList.toggle("hidden", isEmpty);
+  document.getElementById("cartEmptyFooter")?.classList.toggle("hidden", !isEmpty);
+}
+
 function renderCartTable() {
   const cart = getCart();
   refreshHeaderCartBadge();
+  setCartEmptyLayout(!cart.length);
 
   if (!cart.length) {
     selectedIndices = new Set();
     if (cartTableBody) {
       cartTableBody.innerHTML = `
         <div class="cart-empty-wrap">
-          <p class="cart-empty-state">Keranjang masih kosong.</p>
-          <a href="/shop.html" class="btn-primary cart-empty-cta">Belanja Sekarang</a>
+          <div class="cart-empty-art" aria-hidden="true">
+            <svg viewBox="0 0 520 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <g stroke="#bdbdbd" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 128h52"/>
+                <path d="M6 158h42"/>
+                <path d="M24 188h34"/>
+                <path d="M118 74h246l34 122H150L118 74z"/>
+                <path d="M176 82v34M176 168v20"/>
+                <path d="M224 80v22M226 174v16"/>
+                <path d="M272 82v36M274 166v22"/>
+                <path d="M320 86v42M322 160v26"/>
+                <path d="M142 196h268"/>
+                <path d="M364 74h86"/>
+                <circle cx="196" cy="244" r="28"/>
+                <circle cx="318" cy="244" r="28"/>
+                <path d="M468 146h38"/>
+                <path d="M480 174h30"/>
+              </g>
+              <circle cx="236" cy="128" r="42" fill="#fff" stroke="#bdbdbd" stroke-width="11"/>
+              <circle cx="220" cy="120" r="5.5" fill="#bdbdbd"/>
+              <circle cx="252" cy="120" r="5.5" fill="#bdbdbd"/>
+              <path d="M212 148c10-16 38-16 48 0" stroke="#bdbdbd" stroke-width="9" stroke-linecap="round" fill="none"/>
+              <circle cx="196" cy="244" r="8" fill="#bdbdbd"/>
+              <circle cx="318" cy="244" r="8" fill="#bdbdbd"/>
+            </svg>
+          </div>
+          <h2>Keranjang Anda masih kosong</h2>
+          <p>Temukan material yang Anda butuhkan dan tambahkan ke keranjang untuk melanjutkan belanja</p>
+          <a href="/shop.html" class="cart-empty-cta">JELAJAHI PRODUK</a>
         </div>
       `;
     }

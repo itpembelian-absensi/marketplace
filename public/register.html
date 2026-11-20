@@ -5,57 +5,121 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" href="/logo-sjs.png" type="image/png" />
     <link rel="apple-touch-icon" href="/logo-sjs.png" />
-    <title>Register - PT SAHABAT JAYA SUKSES</title>
-    <link rel="stylesheet" href="/style.css" />
+    <title>Buat Akun - PT Sahabat Jaya Sukses</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/style.css?v=21" />
+    <link rel="stylesheet" href="/home.css?v=112" />
     <script src="https://accounts.google.com/gsi/client" async></script>
   </head>
-  <body>
-    <header class="topbar">
-      <a class="brand" href="/">
-        <img id="brandLogo" class="brand-logo hidden" alt="Logo" />
-        <span class="brand-text">
-          <h1>PT SAHABAT JAYA SUKSES</h1>
-          <p>Daftar akun baru</p>
-        </span>
-      </a>
-      <div class="top-actions">
-        <img id="topLogo" class="top-logo hidden" alt="Logo" />
+  <body class="shop-page auth-page">
+    <div class="auth-backdrop" aria-hidden="true"></div>
+    <div class="sjs-header-sticky">
+    <header class="sjs-header">
+      <div class="sjs-header-inner">
+        <a class="sjs-brand" href="/">
+          <img id="brandLogo" class="sjs-brand-logo" src="/logo-sjs.png" alt="Logo SJS" />
+          <span class="sjs-brand-fallback hidden" id="brandFallback">SJS</span>
+          <span class="sjs-brand-text">
+            <strong id="companyNameText">PT Sahabat Jaya Sukses</strong>
+            <small id="companyTaglineText">Your Board Solusions</small>
+          </span>
+        </a>
+        <div class="sjs-header-spacer" aria-hidden="true"></div>
+        <div class="sjs-header-right">
+        <form class="sjs-search" id="headerSearchForm" action="/shop.html" method="get">
+          <button type="submit" aria-label="Cari">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3-3"/></svg>
+          </button>
+          <input type="search" name="q" id="headerSearchInput" placeholder="Cari material yang kamu butuhkan" autocomplete="off" />
+        </form>
+        <div class="sjs-header-actions">
+          <button type="button" id="cartButton" class="sjs-cart-btn" aria-label="Keranjang">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h2l2.5 12h11l2.5-9H6"/></svg>
+            <span id="cartCountBadge" class="sjs-cart-badge">0</span>
+          </button>
+          <div id="userArea" class="sjs-user-area"></div>
+          <button type="button" id="topLoginLink" class="sjs-auth-btn">Masuk / Daftar</button>
+          <div class="sjs-profile-wrap hidden" id="profileWrap">
+            <button type="button" id="topProfileLink" class="sjs-profile-icon" aria-label="Menu profil">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v1.2h19.2v-1.2c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
+            </button>
+            <div id="profileDropdown" class="sjs-profile-dropdown hidden">
+              <p class="sjs-profile-name" id="profileDropdownName"></p>
+              <a href="/profile.html">Profil Saya</a>
+              <a href="/orders.html">Pesanan Saya</a>
+              <a href="/addresses.html">Alamat Kirim</a>
+              <a href="/admin.html" id="profileAdminLink" class="hidden">Panel Admin</a>
+              <button type="button" id="headerLogoutBtn">Keluar</button>
+            </div>
+          </div>
+        </div>
+        </div>
       </div>
     </header>
 
-    <main class="container">
-      <section class="auth-card">
-        <h2>Register</h2>
-        <form id="registerForm" class="auth-form" autocomplete="off">
-          <div>
-            <label for="name" style="font-size:0.9rem; font-weight:500;">Nama Lengkap <span style="color:var(--danger)">*</span></label>
-            <input type="text" id="name" placeholder="Masukkan nama lengkap Anda" required autocomplete="new-password" style="margin-top:4px; width:100%; box-sizing:border-box;" />
+    <nav class="sjs-navbar">
+      <div class="sjs-navbar-inner">
+        <div class="sjs-nav-links">
+          <a href="/" class="sjs-nav-item">Beranda</a>
+          <a href="/shop.html" class="sjs-nav-item">Produk</a>
+          <a href="/shop.html?promo=1" class="sjs-nav-item">Promo Spesial</a>
+          <a href="/layanan.html" class="sjs-nav-item">Layanan</a>
+          <a href="/brands.html" class="sjs-nav-item">Merek</a>
+          <a href="/artikel.html" class="sjs-nav-item">Artikel</a>
+        </div>
+        <div class="sjs-navbar-end">
+          <div class="sjs-shipto" id="shipToWrap">
+            <button type="button" class="sjs-shipto-btn" id="shipToButton">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.4"/></svg>
+              <span>kirim ke</span>
+              <strong id="shipToLabel">Pancoran, Jakarta Selatan</strong>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="sjs-shipto-menu hidden" id="shipToMenu">
+              <p>Pilih kota tujuan</p>
+              <div id="shipToList" class="sjs-shipto-list"></div>
+              <label for="shipToInput">Atau tulis kota lain</label>
+              <input type="text" id="shipToInput" placeholder="Nama kota" />
+              <button type="button" id="shipToSave">Simpan</button>
+            </div>
           </div>
-          <div>
-            <label for="email" style="font-size:0.9rem; font-weight:500;">Email <span style="color:var(--danger)">*</span></label>
-            <input type="email" id="email" placeholder="contoh@email.com" required autocomplete="new-password" style="margin-top:4px; width:100%; box-sizing:border-box;" />
-          </div>
-          <div>
-            <label for="password" style="font-size:0.9rem; font-weight:500;">Password <span style="color:var(--danger)">*</span></label>
-            <input
-              type="password"
-              id="password"
-              placeholder="Minimal 6 karakter"
-              minlength="6"
-              required
-              autocomplete="new-password"
-              style="margin-top:4px; width:100%; box-sizing:border-box;"
-            />
-          </div>
-          <button type="submit" class="btn-primary" style="margin-top:8px;">Daftar</button>
-        </form>
-        <div id="googleSignInBtn" style="margin-top: 16px; display: flex; justify-content: center;"></div>
+        </div>
+      </div>
+    </nav>
+    </div>
+
+    <main class="auth-main">
+      <h1>Buat Akun</h1>
+      <form id="registerForm" class="auth-panel" autocomplete="off">
+        <label for="name">Nama lengkap <span class="auth-req">*</span></label>
+        <input type="text" id="name" required autocomplete="name" />
+        <label for="email">Alamat email <span class="auth-req">*</span></label>
+        <input type="email" id="email" required autocomplete="email" />
+        <label for="password">Kata sandi <span class="auth-req">*</span></label>
+        <input type="password" id="password" minlength="6" required autocomplete="new-password" />
+        <label for="phone">Nomor handphone <span class="auth-req">*</span></label>
+        <input type="tel" id="phone" required autocomplete="tel" inputmode="tel" />
+        <p class="auth-note">
+          Kami berkomitmen untuk menjaga keamanan dan privasi data Anda. Informasi yang Anda berikan akan digunakan untuk mendukung pengalaman berbelanja di SJS, termasuk memproses pesanan, memberikan informasi produk dan layanan, serta menyampaikan pembaruan yang relevan sesuai dengan Kebijakan Privasi kami.
+        </p>
+        <label class="auth-consent">
+          <input type="checkbox" id="agreeTerms" required />
+          <span>Dengan mencentang kotak ini, saya menyatakan telah membaca dan menyetujui <a href="#">Syarat &amp; Ketentuan SJS</a> serta <a href="#">Kebijakan Privasi SJS</a>.</span>
+        </label>
+        <button type="submit">DAFTAR</button>
         <p id="message" class="message"></p>
-        <a class="auth-link" href="/login.html">Sudah punya akun? Login</a>
-      </section>
+      </form>
+      <div id="googleSignInBtn" class="auth-google"></div>
     </main>
 
-    <script src="/common.js"></script>
-    <script src="/register.js"></script>
+    <footer class="auth-foot">
+      <p>© 2026 Sahabat Jaya Sukses. Semua hak dilindungi.</p>
+    </footer>
+
+    <script src="/common.js?v=30"></script>
+    <script src="/home.js?v=14"></script>
+    <script src="/register.js?v=2"></script>
   </body>
 </html>

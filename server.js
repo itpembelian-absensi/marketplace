@@ -1089,6 +1089,11 @@ async function setupDatabase() {
     await runQuery("ALTER TABLE users ADD COLUMN profile_picture TEXT NOT NULL DEFAULT ''");
   }
 
+  const hasPhoneColumn = userColumns.some((col) => col.name === "phone");
+  if (!hasPhoneColumn) {
+    await runQuery("ALTER TABLE users ADD COLUMN phone TEXT NOT NULL DEFAULT ''");
+  }
+
   await runQuery(`
     CREATE TABLE IF NOT EXISTS password_resets (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1810,9 +1815,17 @@ app.get("/api/admin/analytics", authMiddleware, requireRole(["admin", "manager"]
 });
 
 app.post("/api/auth/register", async (req, res) => {
-  const { name, email, password } = req.body;
-  if (!name || !email || !password) {
-    res.status(400).json({ message: "Nama, email, dan password wajib diisi." });
+  const name = String(req.body?.name || "").trim();
+  const email = String(req.body?.email || "").trim();
+  const password = String(req.body?.password || "");
+  const phone = String(req.body?.phone || "").trim();
+  const phoneDigits = phone.replace(/\D/g, "");
+  if (!name || !email || !password || !phone) {
+    res.status(400).json({ message: "Nama, email, kata sandi, dan nomor handphone wajib diisi." });
+    return;
+  }
+  if (phoneDigits.length < 8) {
+    res.status(400).json({ message: "Nomor handphone tidak valid." });
     return;
   }
 
@@ -1825,11 +1838,11 @@ app.post("/api/auth/register", async (req, res) => {
 
     const passwordHash = await bcrypt.hash(password, 10);
     const result = await runQuery(
-      "INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)",
-      [name, email, passwordHash, "user"]
+      "INSERT INTO users (name, email, password_hash, role, phone) VALUES (?, ?, ?, ?, ?)",
+      [name, email, passwordHash, "user", phone]
     );
 
-    const user = { id: result.lastID, name, email, role: "user" };
+    const user = { id: result.lastID, name, email, role: "user", phone };
     const token = createToken(user);
     res.status(201).json({ user, token });
   } catch (error) {
@@ -2126,8 +2139,39 @@ app.post("/api/auth/profile/upload-picture", authMiddleware, profileImageUpload.
   res.json({ imageUrl: `/profile_pictures/${req.file.filename}` });
 });
 
+app.post("/api/auth/change-password", authMiddleware, async (req, res) => {
+  const currentPassword = String(req.body?.currentPassword || "");
+  const newPassword = String(req.body?.newPassword || "");
+  if (!currentPassword || !newPassword) {
+    res.status(400).json({ message: "Kata sandi saat ini dan kata sandi baru wajib diisi." });
+    return;
+  }
+  if (newPassword.length < 6) {
+    res.status(400).json({ message: "Kata sandi baru minimal 6 karakter." });
+    return;
+  }
+
+  try {
+    const userRow = await getQuery("SELECT id, password_hash FROM users WHERE id = ?", [req.user.id]);
+    if (!userRow) {
+      res.status(404).json({ message: "User tidak ditemukan." });
+      return;
+    }
+    const validPassword = await bcrypt.compare(currentPassword, userRow.password_hash || "");
+    if (!validPassword) {
+      res.status(400).json({ message: "Kata sandi saat ini tidak sesuai." });
+      return;
+    }
+    const passwordHash = await bcrypt.hash(newPassword, 10);
+    await runQuery("UPDATE users SET password_hash = ? WHERE id = ?", [passwordHash, req.user.id]);
+    res.json({ message: "Kata sandi berhasil diubah." });
+  } catch (error) {
+    res.status(500).json({ message: "Gagal mengubah kata sandi." });
+  }
+});
+
 app.put("/api/auth/profile", authMiddleware, async (req, res) => {
-  const { name, password, profile_picture } = req.body;
+  const { name, profile_picture } = req.body;
   const userId = req.user.id;
   
   if (!name) {
@@ -2136,16 +2180,11 @@ app.put("/api/auth/profile", authMiddleware, async (req, res) => {
   }
 
   try {
-    let sql = "UPDATE users SET name = ?, profile_picture = ? WHERE id = ?";
-    let params = [name, profile_picture || "", userId];
-
-    if (password) {
-      const passwordHash = await bcrypt.hash(password, 10);
-      sql = "UPDATE users SET name = ?, profile_picture = ?, password_hash = ? WHERE id = ?";
-      params = [name, profile_picture || "", passwordHash, userId];
-    }
-
-    await runQuery(sql, params);
+    await runQuery("UPDATE users SET name = ?, profile_picture = ? WHERE id = ?", [
+      name,
+      profile_picture || "",
+      userId,
+    ]);
     
     // Fetch updated user
     const userRow = await getQuery("SELECT id, name, email, role, profile_picture FROM users WHERE id = ?", [userId]);
