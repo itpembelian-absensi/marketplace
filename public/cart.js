@@ -35,6 +35,18 @@ function formatSku(line) {
   return `SJS-${String(line.id).padStart(5, "0")}`;
 }
 
+function formatCartRupiah(num) {
+  const val = Math.max(0, Math.round(Number(num) || 0));
+  return "Rp." + val.toLocaleString("id-ID");
+}
+
+function getCartLineSpec(line, product) {
+  const size = line.selectedSize || "";
+  const sub = line.subcategory || product?.subcategory || "";
+  if (size && sub) return `${size} - ${sub}`;
+  return size || sub || "Standar";
+}
+
 function getSelectedCart() {
   const cart = getCart();
   return cart.filter((_, index) => selectedIndices.has(index));
@@ -55,8 +67,34 @@ function updateFooterSummary() {
   const total = getCartProductsSubtotal(cart, selectedIndices);
 
   if (cartFooterCount) cartFooterCount.textContent = String(lineCount);
-  if (cartFooterTotal) cartFooterTotal.textContent = formatRupiah(total);
+  if (cartFooterTotal) cartFooterTotal.textContent = formatCartRupiah(total);
   if (confirmOrderBtn) confirmOrderBtn.disabled = lineCount === 0;
+
+  const cartSummaryList = document.getElementById("cartSummaryList");
+  if (cartSummaryList) {
+    cartSummaryList.innerHTML = cart
+      .map((line) => {
+        const product = products.find((item) => item.id === Number(line.id));
+        const unitPrice = getCartLineUnitPrice(line);
+        const lineTotal = unitPrice * (line.qty || 1);
+        const spec = getCartLineSpec(line, product);
+        return `
+          <div class="cart-summary-item-row">
+            <div class="cart-summary-item-info">
+              <span class="cart-summary-item-name">${line.name || "Produk"}</span>
+              <span class="cart-summary-item-spec">${spec}</span>
+            </div>
+            <span class="cart-summary-item-price">${formatCartRupiah(lineTotal)}</span>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  const cartSummaryTotal = document.getElementById("cartSummaryTotal");
+  if (cartSummaryTotal) {
+    cartSummaryTotal.textContent = formatCartRupiah(total);
+  }
 
   if (checkoutSection && !checkoutSection.classList.contains("hidden")) {
     updateCheckoutTotalsDisplay();
@@ -119,9 +157,20 @@ function updateCheckoutTotalsDisplay() {
 
 function setCartEmptyLayout(isEmpty) {
   document.body.classList.toggle("cart-is-empty", isEmpty);
-  document.querySelector(".cart-table-wrap")?.classList.toggle("is-empty", isEmpty);
-  document.getElementById("cartCheckoutFooter")?.classList.toggle("hidden", isEmpty);
-  document.getElementById("cartEmptyFooter")?.classList.toggle("hidden", !isEmpty);
+  const cartPageTitle = document.getElementById("cartPageTitle");
+  if (cartPageTitle) {
+    cartPageTitle.textContent = isEmpty ? "Keranjang" : "Keranjang belanja Anda";
+  }
+  const cartItemsHeader = document.getElementById("cartItemsHeader");
+  if (cartItemsHeader) {
+    cartItemsHeader.style.display = isEmpty ? "none" : "";
+  }
+  const cartSummaryColumn = document.getElementById("cartSummaryColumn");
+  if (cartSummaryColumn) {
+    cartSummaryColumn.style.display = isEmpty ? "none" : "";
+  }
+  document.getElementById("cartCheckoutFooter")?.classList.add("hidden");
+  document.getElementById("cartEmptyFooter")?.classList.remove("hidden");
 }
 
 function renderCartTable() {
@@ -135,30 +184,7 @@ function renderCartTable() {
       cartTableBody.innerHTML = `
         <div class="cart-empty-wrap">
           <div class="cart-empty-art" aria-hidden="true">
-            <svg viewBox="0 0 520 300" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <g stroke="#bdbdbd" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M18 128h52"/>
-                <path d="M6 158h42"/>
-                <path d="M24 188h34"/>
-                <path d="M118 74h246l34 122H150L118 74z"/>
-                <path d="M176 82v34M176 168v20"/>
-                <path d="M224 80v22M226 174v16"/>
-                <path d="M272 82v36M274 166v22"/>
-                <path d="M320 86v42M322 160v26"/>
-                <path d="M142 196h268"/>
-                <path d="M364 74h86"/>
-                <circle cx="196" cy="244" r="28"/>
-                <circle cx="318" cy="244" r="28"/>
-                <path d="M468 146h38"/>
-                <path d="M480 174h30"/>
-              </g>
-              <circle cx="236" cy="128" r="42" fill="#fff" stroke="#bdbdbd" stroke-width="11"/>
-              <circle cx="220" cy="120" r="5.5" fill="#bdbdbd"/>
-              <circle cx="252" cy="120" r="5.5" fill="#bdbdbd"/>
-              <path d="M212 148c10-16 38-16 48 0" stroke="#bdbdbd" stroke-width="9" stroke-linecap="round" fill="none"/>
-              <circle cx="196" cy="244" r="8" fill="#bdbdbd"/>
-              <circle cx="318" cy="244" r="8" fill="#bdbdbd"/>
-            </svg>
+            <img src="/cart-empty-art.png" alt="Keranjang Anda masih kosong" class="cart-empty-img" />
           </div>
           <h2>Keranjang Anda masih kosong</h2>
           <p>Temukan material yang Anda butuhkan dan tambahkan ke keranjang untuk melanjutkan belanja</p>
@@ -171,56 +197,73 @@ function renderCartTable() {
     return;
   }
 
-  const validIndices = new Set(cart.map((_, index) => index));
-  selectedIndices = new Set([...selectedIndices].filter((index) => validIndices.has(index)));
-  if (!selectedIndices.size) {
-    cart.forEach((_, index) => selectedIndices.add(index));
-  }
+  // Ensure all items are selected for checkout
+  selectedIndices = new Set(cart.map((_, index) => index));
 
-  cartTableBody.innerHTML = cart
-    .map((line, index) => {
-      const product = products.find((item) => item.id === Number(line.id));
-      const unitPrice = getCartLineUnitPrice(line);
-      const lineTotal = unitPrice * (line.qty || 1);
-      const maxStock = getCartLineAvailableStock(line, product);
-      const imageSrc = line.image || "/logo-sjs.png";
-      const variant = line.selectedSize || "—";
-      const checked = selectedIndices.has(index) ? "checked" : "";
+  if (cartTableBody) {
+    cartTableBody.innerHTML = cart
+      .map((line, index) => {
+        const product = products.find((item) => item.id === Number(line.id));
+        const unitPrice = getCartLineUnitPrice(line);
+        const lineTotal = unitPrice * (line.qty || 1);
+        let imageSrc = line.image || product?.image;
+        if (!imageSrc || imageSrc.includes("logo-sjs")) {
+          const nm = (line.name || "").toLowerCase();
+          if (nm.includes("hmr")) imageSrc = "/cart-item-hmr.jpeg";
+          else imageSrc = "/cart-item-plywood.jpeg";
+        }
+        const spec = getCartLineSpec(line, product);
 
-      return `
-        <article class="cart-table-row" data-line-index="${index}">
-          <label class="cart-col-check cart-row-check">
-            <input type="checkbox" class="cart-item-check" data-line-index="${index}" ${checked} />
-          </label>
-          <div class="cart-col-image">
-            <img src="${imageSrc}" alt="${line.name || "Produk"}" class="cart-row-image" />
-          </div>
-          <div class="cart-col-name">
-            <a href="/product.html?id=${line.id}" class="cart-row-name">${line.name || "Produk"}</a>
-            <button type="button" class="cart-row-remove" data-line-index="${index}">Hapus</button>
-          </div>
-          <div class="cart-col-sku">${formatSku(line)}</div>
-          <div class="cart-col-variant">${variant}</div>
-          <div class="cart-col-unit">${formatRupiah(unitPrice)}</div>
-          <div class="cart-col-qty">
-            <div class="cart-qty-control">
-              <button type="button" class="cart-qty-minus" data-line-index="${index}" aria-label="Kurangi">−</button>
-              <input type="number" class="cart-qty-input" data-line-index="${index}" value="${line.qty || 1}" min="1" max="${Math.max(1, maxStock)}" inputmode="numeric" />
-              <button type="button" class="cart-qty-plus" data-line-index="${index}" aria-label="Tambah">+</button>
+        return `
+          <article class="cart-item-card" data-line-index="${index}">
+            <div class="cart-item-thumb">
+              <img src="${imageSrc}" alt="${line.name || "Produk"}" />
             </div>
-            <p class="cart-row-stock${maxStock <= 0 ? " is-empty" : ""}">${maxStock <= 0 ? "Stok habis" : `Sisa stok: ${maxStock}`}</p>
-          </div>
-          <div class="cart-col-total">${formatRupiah(lineTotal)}</div>
-        </article>
-      `;
-    })
-    .join("");
+            <div class="cart-item-info">
+              <h3 class="cart-item-name"><a href="/product.html?id=${line.id}">${line.name || "Produk"}</a></h3>
+              <span class="cart-item-spec">${spec}</span>
+              <span class="cart-item-price">${formatCartRupiah(unitPrice)}</span>
+            </div>
+            <div class="cart-item-qty-col">
+              <div class="cart-qty-pill">
+                <button type="button" class="cart-qty-btn cart-qty-minus" data-line-index="${index}" aria-label="Kurang">−</button>
+                <span class="cart-qty-val">${line.qty || 1}</span>
+                <button type="button" class="cart-qty-btn cart-qty-plus" data-line-index="${index}" aria-label="Tambah">+</button>
+              </div>
+            </div>
+            <div class="cart-item-subtotal-col">
+              <span class="cart-item-subtotal">${formatCartRupiah(lineTotal)}</span>
+            </div>
+            <button type="button" class="cart-item-remove-btn cart-row-remove" data-line-index="${index}" aria-label="Hapus produk">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                <line x1="10" y1="11" x2="10" y2="17"></line>
+                <line x1="14" y1="11" x2="14" y2="17"></line>
+              </svg>
+            </button>
+          </article>
+        `;
+      })
+      .join("");
+  }
 
   updateFooterSummary();
   syncSelectAllState();
 }
 
 async function loadProductsForCart() {
+  try {
+    const isDemo = new URLSearchParams(window.location.search).has("demo") || new URLSearchParams(window.location.search).has("preview");
+    if (isDemo && !getCart().length) {
+      setCart([
+        { id: 83, name: "Plywood - Albasia", selectedSize: "20 mm", subcategory: "HOKI", price: 200000, qty: 1, image: "/cart-item-plywood.jpeg" },
+        { id: 84, name: "Plywood - Albasia", selectedSize: "16 mm", subcategory: "HOKI", price: 200000, qty: 3, image: "/cart-item-plywood.jpeg" },
+        { id: 48, name: "HMR Board", selectedSize: "9 mm", subcategory: "SPF", price: 500000, qty: 5, image: "/cart-item-hmr.jpeg" },
+      ]);
+    }
+  } catch {}
+
   try {
     const productData = await apiFetch("/products");
     products = Array.isArray(productData) ? productData : [];
@@ -638,7 +681,13 @@ function handleCartTableClick(event) {
     const index = Number(minusBtn.dataset.lineIndex);
     const cart = getCart();
     const line = cart[index];
-    if (line) updateCartLineQty(index, (line.qty || 1) - 1);
+    if (line) {
+      if ((line.qty || 1) > 1) {
+        updateCartLineQty(index, (line.qty || 1) - 1);
+      } else {
+        removeFromCart(index);
+      }
+    }
     renderCartTable();
     return;
   }

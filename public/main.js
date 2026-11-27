@@ -285,7 +285,7 @@ function renderPromoCard(product) {
         ${image}
         ${
           discount > 0
-            ? `<span class="promo-badge"><span>DISKON</span><strong>${discount}%</strong></span>`
+            ? `<span class="promo-badge"></span><span class="promo-badge-text"><span>DISKON</span><strong>${discount}%</strong></span>`
             : ""
         }
       </span>
